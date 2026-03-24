@@ -1,0 +1,22 @@
+osfi_reporting:
+  target: dev
+  outputs:
+
+    dev:
+      type: sqlite
+      threads: 1
+      database: "{{ env_var('HOME') }}/osfi_dev.db"
+      schema: main
+      schemas_and_paths:
+        main: "{{ env_var('HOME') }}/osfi_dev.db"
+
+    prod:
+      type: postgres
+      host:     "{{ env_var('PG_HOST',     'localhost') }}"
+      port:     "{{ env_var('PG_PORT',     '5432') | int }}"
+      user:     "{{ env_var('PG_USER') }}"
+      password: "{{ env_var('PG_PASSWORD') }}"
+      dbname:   "{{ env_var('PG_DB',       'osfi_reporting') }}"
+      schema:   staging
+      threads:  4
+      sslmode:  require

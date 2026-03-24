@@ -1,0 +1,35 @@
+version: 2
+
+models:
+  - name: int_risk_weighted_assets
+    description: "RWA by component for the reporting month. One row."
+    columns:
+      - name: report_date
+        tests: [not_null, unique]
+      - name: total_rwa_cad
+        tests:
+          - not_null
+          - dbt_utils.expression_is_true:
+              expression: "> 0"
+              name: total_rwa_positive
+      - name: credit_rwa_cad
+        tests: [not_null]
+      - name: total_assets_cad
+        tests: [not_null]
+
+  - name: int_capital_components
+    description: "Capital stack derived from balance sheet totals. One row per reporting month."
+    columns:
+      - name: report_date
+        tests: [not_null, unique]
+      - name: cet1
+        tests:
+          - not_null
+          - dbt_utils.expression_is_true:
+              expression: "> 0"
+              name: cet1_positive
+      - name: tier1
+        tests:
+          - dbt_utils.expression_is_true:
+              expression: ">= cet1"
+              name: tier1_gte_cet1

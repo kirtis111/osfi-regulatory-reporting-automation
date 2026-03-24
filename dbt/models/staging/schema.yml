@@ -1,0 +1,73 @@
+version: 2
+
+sources:
+  - name: raw
+    schema: main
+    tables:
+      - name: bank_balance_sheet
+        freshness:
+          warn_after: {count: 35, period: day}
+        loaded_at_field: report_date
+        columns:
+          - name: report_date
+            tests: [not_null]
+          - name: asset_class
+            tests:
+              - not_null
+              - accepted_values:
+                  values: [residential_mortgage, commercial_real_estate, corporate,
+                           retail_consumer, sovereign, financial_institution, equity, other]
+          - name: gross_exposure_cad
+            tests: [not_null]
+
+      - name: loan_portfolio
+        columns:
+          - name: loan_id
+            tests: [not_null, unique]
+          - name: pd_band
+            tests:
+              - not_null
+              - dbt_utils.expression_is_true:
+                  expression: "between 0 and 1"
+                  name: pd_band_is_probability
+          - name: lgd_estimate
+            tests:
+              - dbt_utils.expression_is_true:
+                  expression: "between 0 and 1"
+                  name: lgd_is_probability
+
+      - name: market_positions
+        columns:
+          - name: position_id
+            tests: [not_null]
+          - name: notional_cad
+            tests:
+              - dbt_utils.expression_is_true:
+                  expression: "> 0"
+                  name: notional_positive
+
+models:
+  - name: stg_balance_sheet
+    description: "Monthly balance sheet snapshot, filtered to reporting_month."
+    columns:
+      - name: report_date
+        tests: [not_null]
+      - name: gross_exposure_cad
+        tests:
+          - dbt_utils.expression_is_true:
+              expression: "> 0"
+              name: stg_bs_gross_positive
+
+  - name: stg_loan_exposures
+    columns:
+      - name: loan_id
+        tests: [not_null, unique]
+      - name: is_npa
+        tests:
+          - accepted_values:
+              values: [true, false]
+
+  - name: stg_market_positions
+    columns:
+      - name: position_id
+        tests: [not_null]

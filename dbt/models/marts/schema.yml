@@ -1,0 +1,54 @@
+version: 2
+
+models:
+  - name: mart_capital_adequacy
+    description: >
+      Monthly capital adequacy ratios. Primary source for the Excel export
+      and OSFI B-CAR schedule formatting. One row per reporting month in history.
+    columns:
+      - name: report_date
+        tests: [not_null, unique]
+
+      - name: cet1_ratio
+        description: "CET1 / Total RWA. OSFI minimum 4.5%."
+        tests:
+          - not_null
+          - dbt_utils.expression_is_true:
+              expression: ">= 0.045"
+              name: cet1_above_osfi_minimum
+          - dbt_utils.expression_is_true:
+              expression: "< 0.30"
+              name: cet1_below_implausible_ceiling
+
+      - name: tier1_ratio
+        tests:
+          - not_null
+          - dbt_utils.expression_is_true:
+              expression: ">= 0.060"
+              name: tier1_above_osfi_minimum
+          - dbt_utils.expression_is_true:
+              expression: ">= cet1_ratio"
+              name: tier1_gte_cet1_ratio
+
+      - name: total_capital_ratio
+        tests:
+          - not_null
+          - dbt_utils.expression_is_true:
+              expression: ">= 0.080"
+              name: total_cap_above_osfi_minimum
+          - dbt_utils.expression_is_true:
+              expression: ">= tier1_ratio"
+              name: total_gte_tier1_ratio
+
+      - name: total_rwa_cad
+        tests:
+          - not_null
+          - dbt_utils.expression_is_true:
+              expression: "> 0"
+              name: total_rwa_positive
+
+      - name: all_mins_met
+        tests:
+          - not_null
+          - accepted_values:
+              values: [true, false]
